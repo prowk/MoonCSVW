@@ -18,7 +18,7 @@ pub struct Table {
 }
 
 fn attr(j : Json, key : String) -> String? raise CsvwError {
-  match j.value(key) {
+  match get(j,key) {
     None => None
     Some(String(v)) => Some(v)
     _ => raise Invalid("\{key} 应为字符串")
@@ -26,7 +26,7 @@ fn attr(j : Json, key : String) -> String? raise CsvwError {
 }
 
 fn flag(j : Json, key : String) -> Bool raise CsvwError {
-  match j.value(key) {
+  match get(j,key) {
     None => false
     Some(True) => true
     Some(False) => false
@@ -35,15 +35,15 @@ fn flag(j : Json, key : String) -> Bool raise CsvwError {
 }
 
 fn table(j : Json) -> Table raise CsvwError {
-  guard j.value("tableSchema") is Some(s) else { raise Invalid("缺少 tableSchema") }
-  guard s.value("columns") is Some(Array(cols)) && cols.length() > 0 else { raise Invalid("缺少列定义") }
+  guard get(j,"tableSchema") is Some(s) else { raise Invalid("缺少 tableSchema") }
+  guard get(s,"columns") is Some(Array(cols)) && cols.length() > 0 else { raise Invalid("缺少列定义") }
   let columns = []
-  let seen = {}
+  let seen = Map([])
   for c in cols {
     guard attr(c,"name") is Some(name) && name != "" else { raise Invalid("列名为空") }
     if seen.contains(name) { raise Invalid("重复列 \{name}") }
     seen[name] = true
-    let nulls = match c.value("null") {
+    let nulls = match get(c,"null") {
       None => [""]
       Some(String(v)) => [v]
       Some(Array(a)) => a.map(fn(x) { guard x is String(v) else { raise Invalid("null 应为字符串数组") }; v })
@@ -51,7 +51,7 @@ fn table(j : Json) -> Table raise CsvwError {
     }
     columns.push(Column::{name,property:attr(c,"propertyUrl"),link:attr(c,"valueUrl"),datatype:attr(c,"datatype").unwrap_or("string"),required:flag(c,"required"),nulls,lang:attr(c,"lang"),suppress:flag(c,"suppressOutput")})
   }
-  let dialect = j.value("dialect").unwrap_or(Json::object({}))
+  let dialect = get(j,"dialect").unwrap_or(Json::empty_object())
   let d = attr(dialect,"delimiter").unwrap_or(",")
   guard d.to_array() is [delimiter] && !"\r\n\"".contains_char(delimiter) else { raise Invalid("非法分隔符") }
   let primary = attr(s,"primaryKey")
@@ -62,9 +62,12 @@ fn table(j : Json) -> Table raise CsvwError {
 
 pub fn metadata(source : String) -> Array[Table] raise CsvwError {
   let j = @json.parse(source,reject_duplicate_keys=true) catch { e => raise Invalid("JSON: \{e}") }
-  match j.value("tables") {
+  match get(j,"tables") {
     None => [table(j)]
     Some(Array(a)) if a.length() > 0 => a.map(table)
     _ => raise Invalid("tables 应为非空数组")
   }
+}
+fn get(j : Json,key : String) -> Json? {
+  if j is Object(m) { m.get(key) } else { None }
 }
