@@ -54,14 +54,17 @@ fn run() -> Unit raise @csvw.CsvwError {
     }
     files[t.url] = load_text(path, t.url)
   }
+  if format == "check" {
+    let count = @csvw.validate(tables, files)
+    println(
+      "校验通过，共 \{tables.length()} 张表，\{count} 条三元组",
+    )
+    return
+  }
   let graph = @csvw.convert(tables, files)
   match format {
     "dot" => output(@csvw.dot(graph))
     "ttl" => output(@csvw.turtle(graph))
-    "check" =>
-      println(
-        "校验通过，共 \{tables.length()} 张表，\{graph.length()} 条三元组",
-      )
     _ => output(@csvw.ntriples(graph))
   }
 }

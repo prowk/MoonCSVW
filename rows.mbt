@@ -4,6 +4,14 @@ pub fn bind_rows(
   schema : Table,
   source : String,
 ) -> Array[Map[String, String]] raise CsvwError {
+  indexed_rows(schema, source).0
+}
+
+///|
+fn indexed_rows(
+  schema : Table,
+  source : String,
+) -> (Array[Map[String, String]], Map[String, Int32]) raise CsvwError {
   let data = parse_csv(source, delimiter=schema.delimiter)
   guard data.length() > 0 else { raise Invalid("缺少表头") }
   let physical = schema.columns.filter(c => !c.virtual_col)
@@ -37,7 +45,7 @@ pub fn bind_rows(
     }
     rows.push(row)
   }
-  rows
+  (rows, keys)
 }
 
 ///|

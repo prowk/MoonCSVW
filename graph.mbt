@@ -63,8 +63,8 @@ pub fn convert_table(t : Table, csv : String) -> Array[Triple] raise CsvwError {
 fn map_rows(
   t : Table,
   rows : Array[Map[String, String]],
-) -> Array[Triple] raise CsvwError {
-  let graph = []
+  emit : (Triple) -> Unit,
+) -> Unit raise CsvwError {
   for i, row in rows {
     let subject = expand(t.about, row) catch {
       Invalid(e) => raise Invalid("记录 \{i+2} 主体: \{e}")
@@ -73,7 +73,7 @@ fn map_rows(
       try {
         if c.virtual_col {
           if !c.suppress && c.property is Some(prop) && c.link is Some(url) {
-            graph.push(Triple::{
+            emit(Triple::{
               subject,
               predicate: expand(prop, row),
               object_term: "<" + expand(url, row) + ">",
@@ -100,7 +100,7 @@ fn map_rows(
                 None => term
                 Some(url) => "<" + expand(url, row) + ">"
               }
-              graph.push(Triple::{ subject, predicate, object_term, })
+              emit(Triple::{ subject, predicate, object_term, })
             }
           }
         }
@@ -109,7 +109,6 @@ fn map_rows(
       }
     }
   }
-  graph
 }
 
 ///|

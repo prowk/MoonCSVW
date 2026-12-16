@@ -22,6 +22,8 @@ pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwEr
 
 pub fn turtle(Array[Triple]) -> String
 
+pub fn validate(Array[Table], Map[String, String]) -> Int32 raise CsvwError
+
 // Errors
 pub(all) suberror CsvwError {
   Invalid(String)

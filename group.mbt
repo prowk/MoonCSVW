@@ -4,7 +4,29 @@ pub fn convert(
   tables : Array[Table],
   sources : Map[String, String],
 ) -> Array[Triple] raise CsvwError {
-  let indices : Map[String, Map[String, Bool]] = Map([])
+  let result = []
+  visit(tables, sources, t => result.push(t))
+  result
+}
+
+///|
+/// 逐条校验并统计三元组，不保存输出图。
+pub fn validate(
+  tables : Array[Table],
+  sources : Map[String, String],
+) -> Int32 raise CsvwError {
+  let mut count = 0
+  visit(tables, sources, _ => count += 1)
+  count
+}
+
+///|
+fn visit(
+  tables : Array[Table],
+  sources : Map[String, String],
+  emit : (Triple) -> Unit,
+) -> Unit raise CsvwError {
+  let indices = Map([])
   let primary = Map([])
   let datasets = []
   for t in tables {
@@ -14,22 +36,15 @@ pub fn convert(
     guard sources.get(t.url) is Some(csv) else {
       raise Invalid("找不到数据表 \{t.url}")
     }
-    let rows = bind_rows(t, csv) catch {
+    let (rows, keys) = indexed_rows(t, csv) catch {
       Invalid(e) => raise Invalid("\{t.url}: \{e}")
     }
-    let keys = Map([])
     if !t.primary.is_empty() {
       primary[t.url] = t.primary
-      for row in rows {
-        if key_value(row, t.primary) is Some(key) {
-          keys[key] = true
-        }
-      }
     }
     indices[t.url] = keys
     datasets.push(rows)
   }
-  let result = []
   for i, t in tables {
     for fk in t.foreign {
       if primary.get(fk.resource) != Some(fk.target) ||
@@ -47,12 +62,8 @@ pub fn convert(
         }
       }
     }
-    let triples = map_rows(t, datasets[i]) catch {
+    map_rows(t, datasets[i], emit) catch {
       Invalid(e) => raise Invalid("\{t.url}: \{e}")
     }
-    for triple in triples {
-      result.push(triple)
-    }
   }
-  result
 }
