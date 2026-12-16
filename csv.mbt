@@ -1,12 +1,12 @@
 pub suberror CsvwError {
   Invalid(String)
-} derive(Show)
+}
 
 /// 逐字符读取，保留引号中的换行。
 pub fn parse_csv(input : String, delimiter? : Char = ',') -> Array[Array[String]] raise CsvwError {
   let rows = []
   let mut row = []
-  let mut field = StringBuilder::new()
+  let mut field = StringBuilder()
   let mut quoted = false
   let mut closed = false
   let mut cr = false
@@ -24,7 +24,7 @@ pub fn parse_csv(input : String, delimiter? : Char = ',') -> Array[Array[String]
       if c == '"' { quoted = false; closed = true } else { field.write_char(c) }
     } else if c == delimiter || c == '\n' || c == '\r' {
       row.push(field.to_string())
-      field = StringBuilder::new()
+      field = StringBuilder()
       closed = false
       if c != delimiter {
         rows.push(row)

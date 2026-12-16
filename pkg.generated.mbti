@@ -2,15 +2,34 @@
 package "prowk/mooncsvw"
 
 // Values
+pub fn metadata(String) -> Array[Table] raise CsvwError
+
 pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwError
 
 // Errors
-#derive(Show)
 pub suberror CsvwError {
   Invalid(String)
 }
 
 // Types and methods
+pub struct Column {
+  name : String
+  property : String?
+  link : String?
+  datatype : String
+  required : Bool
+  nulls : Array[String]
+  lang : String?
+  suppress : Bool
+}
+
+pub struct Table {
+  url : String
+  about : String
+  columns : Array[Column]
+  delimiter : Char
+  primary : String?
+}
 
 // Type aliases
 
