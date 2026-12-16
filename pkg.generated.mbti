@@ -2,6 +2,8 @@
 package "prowk/mooncsvw"
 
 // Values
+pub fn bind_rows(Table, String) -> Array[Map[String, String]] raise CsvwError
+
 pub fn expand(String, Map[String, String]) -> String raise CsvwError
 
 pub fn metadata(String) -> Array[Table] raise CsvwError
