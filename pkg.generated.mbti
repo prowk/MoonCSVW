@@ -18,6 +18,8 @@ pub fn ntriples(Array[Triple]) -> String
 
 pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwError
 
+pub fn turtle(Array[Triple]) -> String
+
 // Errors
 pub suberror CsvwError {
   Invalid(String)
