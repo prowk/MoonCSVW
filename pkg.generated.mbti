@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "prowk/mooncsvw"
+
+// Values
+pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwError
+
+// Errors
+#derive(Show)
+pub suberror CsvwError {
+  Invalid(String)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits
