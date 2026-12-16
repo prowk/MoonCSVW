@@ -34,3 +34,21 @@ test "拒绝悬空外键并报告源记录" {
   }
   assert_true(message.contains("a 记录 2 列 id"))
 }
+
+///|
+test "复合键分量中出现分隔符也能区分，跨表按完整组合引用" {
+  let tables = metadata(
+    (
+      #|{"tables":[{"url":"a","tableSchema":{"aboutUrl":"urn:a:{x}:{y}","columns":[{"name":"x","suppressOutput":true},{"name":"y","suppressOutput":true}],"foreignKeys":[{"columnReference":["x","y"],"reference":{"resource":"b","columnReference":["x","y"]}}]}},{"url":"b","tableSchema":{"primaryKey":["x","y"],"aboutUrl":"urn:b:{x}:{y}","columns":[{"name":"x","suppressOutput":true},{"name":"y","suppressOutput":true}]}}]}
+    ),
+  )
+  let b = "x,y\na|b,c\na,b|c"
+  ignore(convert(tables, { "a": "x,y\na,b|c", "b": b }))
+  let error = try {
+    ignore(convert(tables, { "a": "x,y\na,c", "b": b }))
+    ""
+  } catch {
+    Invalid(e) => e
+  }
+  assert_true(error.contains("找不到键"))
+}

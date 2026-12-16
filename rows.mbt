@@ -21,15 +21,14 @@ pub fn bind_rows(
     for n, c in schema.columns {
       let value = fields[n]
       if c.nulls.contains(value) {
-        if c.required || schema.primary == Some(c.name) {
+        if c.required || schema.primary.contains(c.name) {
           raise Invalid("记录 \{i+1} 列 \{c.name} 不得为空")
         }
       } else {
         row[c.name] = value
       }
     }
-    if schema.primary is Some(k) {
-      let key = row[k]
+    if key_value(row, schema.primary) is Some(key) {
       if keys.get(key) is Some(old) {
         raise Invalid("记录 \{i+1} 主键 \{key} 与记录 \{old} 重复")
       }
@@ -38,4 +37,18 @@ pub fn bind_rows(
     rows.push(row)
   }
   rows
+}
+
+///|
+/// 使用数组序列化保留分量边界，避免分隔符拼接造成误判。
+fn key_value(row : Map[String, String], columns : Array[String]) -> String? {
+  if columns.is_empty() {
+    return None
+  }
+  let parts = []
+  for name in columns {
+    guard row.get(name) is Some(value) else { return None }
+    parts.push(value)
+  }
+  Some(Json::array(parts.map(v => Json::string(v))).stringify())
 }

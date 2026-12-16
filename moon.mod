@@ -1,6 +1,8 @@
 name = "prowk/mooncsvw"
 
-version = "0.1.0"
+version = "0.2.0"
+
+repository = "https://github.com/prowk/MoonCSVW"
 
 license = "Apache-2.0"
 

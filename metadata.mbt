@@ -12,9 +12,33 @@ pub struct Column {
 
 ///|
 pub struct ForeignKey {
-  column : String
+  column : Array[String]
   resource : String
-  target : String
+  target : Array[String]
+}
+
+///|
+fn key_columns(j : Json, key : String) -> Array[String] raise CsvwError {
+  let names = match get(j, key) {
+    Some(String(v)) => [v]
+    Some(Array(a)) =>
+      a.map(x => {
+        guard x is String(v) else { raise Invalid("\{key} 需要列名") }
+        v
+      })
+    _ => raise Invalid("\{key} 需要列名或非空列名数组")
+  }
+  if names.is_empty() {
+    raise Invalid("\{key} 不得为空数组")
+  }
+  let seen = Map([])
+  for name in names {
+    if name == "" || seen.contains(name) {
+      raise Invalid("\{key} 列名为空或重复")
+    }
+    seen[name] = true
+  }
+  names
 }
 
 ///|
@@ -23,11 +47,14 @@ fn foreign_keys(s : Json) -> Array[ForeignKey] raise CsvwError {
     None => []
     Some(Array(keys)) =>
       keys.map(k => {
-        guard attr(k, "columnReference") is Some(column) &&
-          get(k, "reference") is Some(r) &&
-          attr(r, "resource") is Some(resource) &&
-          attr(r, "columnReference") is Some(target) else {
-          raise Invalid("仅支持单列外键")
+        guard get(k, "reference") is Some(r) &&
+          attr(r, "resource") is Some(resource) else {
+          raise Invalid("外键缺少引用表")
+        }
+        let column = key_columns(k, "columnReference")
+        let target = key_columns(r, "columnReference")
+        if column.length() != target.length() {
+          raise Invalid("外键两侧列数不同")
         }
         ForeignKey::{ column, resource, target, }
       })
@@ -42,7 +69,7 @@ pub struct Table {
   about : String
   columns : Array[Column]
   delimiter : Char
-  primary : String?
+  primary : Array[String]
 }
 
 ///|
@@ -110,9 +137,15 @@ fn table(j : Json) -> Table raise CsvwError {
   guard d.to_array() is [delimiter] && !"\r\n\"".contains_char(delimiter) else {
     raise Invalid("非法分隔符")
   }
-  let primary = attr(s, "primaryKey")
-  if primary is Some(k) && !seen.contains(k) {
-    raise Invalid("未知主键 \{k}")
+  let primary = if get(s, "primaryKey") is None {
+    []
+  } else {
+    key_columns(s, "primaryKey")
+  }
+  for k in primary {
+    if !seen.contains(k) {
+      raise Invalid("未知主键 \{k}")
+    }
   }
   guard attr(s, "aboutUrl") is Some(about) else {
     raise Invalid("请在 tableSchema 指定 aboutUrl")

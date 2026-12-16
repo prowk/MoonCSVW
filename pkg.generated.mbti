@@ -40,9 +40,9 @@ pub struct Column {
 }
 
 pub struct ForeignKey {
-  column : String
+  column : Array[String]
   resource : String
-  target : String
+  target : Array[String]
 }
 
 pub struct Table {
@@ -51,7 +51,7 @@ pub struct Table {
   about : String
   columns : Array[Column]
   delimiter : Char
-  primary : String?
+  primary : Array[String]
 }
 
 pub struct Triple {

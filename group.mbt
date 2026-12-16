@@ -18,10 +18,12 @@ pub fn convert(
       Invalid(e) => raise Invalid("\{t.url}: \{e}")
     }
     let keys = Map([])
-    if t.primary is Some(k) {
-      primary[t.url] = k
+    if !t.primary.is_empty() {
+      primary[t.url] = t.primary
       for row in rows {
-        keys[row[k]] = true
+        if key_value(row, t.primary) is Some(key) {
+          keys[key] = true
+        }
       }
     }
     indices[t.url] = keys
@@ -31,15 +33,16 @@ pub fn convert(
   for i, t in tables {
     for fk in t.foreign {
       if primary.get(fk.resource) != Some(fk.target) ||
-        !t.columns.map(c => c.name).contains(fk.column) {
+        !fk.column.iter().all(name => t.columns.map(c => c.name).contains(name)) {
         raise Invalid(
-          "\{t.url} 外键定义无效: \{fk.column} -> \{fk.resource}.\{fk.target}",
+          "\{t.url} 外键定义无效: \{fk.column.join(",")} -> \{fk.resource}.\{fk.target.join(",")}",
         )
       }
       for n, row in datasets[i] {
-        if row.get(fk.column) is Some(v) && !indices[fk.resource].contains(v) {
+        if key_value(row, fk.column) is Some(v) &&
+          !indices[fk.resource].contains(v) {
           raise Invalid(
-            "\{t.url} 记录 \{n+2} 列 \{fk.column}: \{fk.resource} 找不到键 \{v}",
+            "\{t.url} 记录 \{n+2} 列 \{fk.column.join(",")}: \{fk.resource} 找不到键 \{v}",
           )
         }
       }
