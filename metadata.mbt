@@ -7,6 +7,8 @@ pub struct Column {
   required : Bool
   nulls : Array[String]
   lang : String?
+  virtual_col : Bool
+  separator : String?
   suppress : Bool
 }
 
@@ -129,6 +131,8 @@ fn table(j : Json) -> Table raise CsvwError {
       required: flag(c, "required"),
       nulls,
       lang: attr(c, "lang"),
+      virtual_col: flag(c, "virtual"),
+      separator: attr(c, "separator"),
       suppress: flag(c, "suppressOutput"),
     })
   }
@@ -150,7 +154,7 @@ fn table(j : Json) -> Table raise CsvwError {
   guard attr(s, "aboutUrl") is Some(about) else {
     raise Invalid("请在 tableSchema 指定 aboutUrl")
   }
-  {
+  let result = Table::{
     foreign: foreign_keys(s),
     url: attr(j, "url").unwrap_or(""),
     about,
@@ -158,6 +162,8 @@ fn table(j : Json) -> Table raise CsvwError {
     delimiter,
     primary,
   }
+  check_schema(result)
+  result
 }
 
 ///|

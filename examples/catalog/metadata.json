@@ -1,0 +1,43 @@
+{
+  "@context": "http://www.w3.org/ns/csvw",
+  "tables": [
+    {
+      "url": "products.csv",
+      "tableSchema": {
+        "aboutUrl": "https://example.org/product/{country}/{sku}",
+        "primaryKey": ["country", "sku"],
+        "columns": [
+          {"name": "country", "suppressOutput": true},
+          {"name": "sku", "suppressOutput": true},
+          {"name": "title", "propertyUrl": "https://schema.org/name", "lang": "zh"},
+          {"name": "tags", "propertyUrl": "https://schema.org/keywords", "separator": "|"},
+          {
+            "name": "kind",
+            "virtual": true,
+            "propertyUrl": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            "valueUrl": "https://schema.org/Product"
+          }
+        ]
+      }
+    },
+    {
+      "url": "stock.csv",
+      "tableSchema": {
+        "aboutUrl": "https://example.org/stock/{warehouse}/{country}/{sku}",
+        "primaryKey": ["warehouse", "country", "sku"],
+        "columns": [
+          {"name": "warehouse", "propertyUrl": "https://example.org/warehouse"},
+          {"name": "country", "suppressOutput": true},
+          {"name": "sku", "propertyUrl": "https://example.org/product", "valueUrl": "https://example.org/product/{country}/{sku}"},
+          {"name": "quantity", "datatype": "integer", "propertyUrl": "https://example.org/quantity"}
+        ],
+        "foreignKeys": [
+          {
+            "columnReference": ["country", "sku"],
+            "reference": {"resource": "products.csv", "columnReference": ["country", "sku"]}
+          }
+        ]
+      }
+    }
+  ]
+}

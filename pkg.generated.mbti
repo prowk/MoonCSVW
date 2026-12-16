@@ -36,6 +36,8 @@ pub struct Column {
   required : Bool
   nulls : Array[String]
   lang : String?
+  virtual_col : Bool
+  separator : String?
   suppress : Bool
 }
 

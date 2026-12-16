@@ -6,7 +6,8 @@ pub fn bind_rows(
 ) -> Array[Map[String, String]] raise CsvwError {
   let data = parse_csv(source, delimiter=schema.delimiter)
   guard data.length() > 0 else { raise Invalid("缺少表头") }
-  let names = schema.columns.map(c => c.name)
+  let physical = schema.columns.filter(c => !c.virtual_col)
+  let names = physical.map(c => c.name)
   if data[0] != names {
     raise Invalid("表头应为 \{names.join(",")}")
   }
@@ -18,7 +19,7 @@ pub fn bind_rows(
       raise Invalid("记录 \{i+1} 列数不符")
     }
     let row = Map([])
-    for n, c in schema.columns {
+    for n, c in physical {
       let value = fields[n]
       if c.nulls.contains(value) {
         if c.required || schema.primary.contains(c.name) {

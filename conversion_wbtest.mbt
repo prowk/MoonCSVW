@@ -52,3 +52,16 @@ test "复合键分量中出现分隔符也能区分，跨表按完整组合引�
   }
   assert_true(error.contains("找不到键"))
 }
+
+///|
+test "多值字段跳过空项，虚拟列无需 CSV 表头" {
+  let tables = metadata(
+    (
+      #|{"tableSchema":{"aboutUrl":"urn:p:{id}","columns":[{"name":"id","suppressOutput":true},{"name":"tags","propertyUrl":"urn:tag","separator":"|"},{"name":"kind","virtual":true,"propertyUrl":"urn:type","valueUrl":"urn:Product"}]}}
+    ),
+  )
+  let graph = convert_table(tables[0], "id,tags\n1,甲||乙")
+  assert_eq(graph.length(), 3)
+  assert_eq(graph[1].object_term, "\"乙\"")
+  assert_eq(graph[2].object_term, "<urn:Product>")
+}
