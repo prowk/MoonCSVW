@@ -1,5 +1,7 @@
 import {
   "prowk/mooncsvw" @csvw,
 }
+
 pkgtype(kind: "executable")
+
 supported_targets = "js"

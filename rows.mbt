@@ -1,25 +1,39 @@
+///|
 /// 第一条记录为表头，后续行按列名绑定。
-pub fn bind_rows(schema : Table, source : String) -> Array[Map[String,String]] raise CsvwError {
-  let data = parse_csv(source,delimiter=schema.delimiter)
+pub fn bind_rows(
+  schema : Table,
+  source : String,
+) -> Array[Map[String, String]] raise CsvwError {
+  let data = parse_csv(source, delimiter=schema.delimiter)
   guard data.length() > 0 else { raise Invalid("缺少表头") }
   let names = schema.columns.map(c => c.name)
-  if data[0] != names { raise Invalid("表头应为 \{names.join(",")}") }
+  if data[0] != names {
+    raise Invalid("表头应为 \{names.join(",")}")
+  }
   let keys = Map([])
   let rows = []
   for i = 1; i < data.length(); i = i + 1 {
     let fields = data[i]
-    if fields.length() != names.length() { raise Invalid("记录 \{i+1} 列数不符") }
+    if fields.length() != names.length() {
+      raise Invalid("记录 \{i+1} 列数不符")
+    }
     let row = Map([])
     for n, c in schema.columns {
       let value = fields[n]
       if c.nulls.contains(value) {
-        if c.required || schema.primary == Some(c.name) { raise Invalid("记录 \{i+1} 列 \{c.name} 不得为空") }
-      } else { row[c.name] = value }
+        if c.required || schema.primary == Some(c.name) {
+          raise Invalid("记录 \{i+1} 列 \{c.name} 不得为空")
+        }
+      } else {
+        row[c.name] = value
+      }
     }
     if schema.primary is Some(k) {
       let key = row[k]
-      if keys.get(key) is Some(old) { raise Invalid("记录 \{i+1} 主键 \{key} 与记录 \{old} 重复") }
-      keys[key] = i+1
+      if keys.get(key) is Some(old) {
+        raise Invalid("记录 \{i+1} 主键 \{key} 与记录 \{old} 重复")
+      }
+      keys[key] = i + 1
     }
     rows.push(row)
   }
