@@ -1,0 +1,65 @@
+{
+  "@context": "http://www.w3.org/ns/csvw",
+  "tables": [
+    {
+      "url": "people.csv",
+      "tableSchema": {
+        "aboutUrl": "https://example.org/person/{id}",
+        "primaryKey": "id",
+        "columns": [
+          {
+            "name": "id",
+            "suppressOutput": true
+          },
+          {
+            "name": "name",
+            "propertyUrl": "https://example.org/name",
+            "lang": "zh"
+          },
+          {
+            "name": "team",
+            "propertyUrl": "https://example.org/memberOf",
+            "valueUrl": "https://example.org/team/{team}",
+            "required": true
+          },
+          {
+            "name": "level",
+            "propertyUrl": "https://example.org/level",
+            "datatype": "integer",
+            "null": [
+              "",
+              "NA"
+            ]
+          }
+        ],
+        "foreignKeys": [
+          {
+            "columnReference": "team",
+            "reference": {
+              "resource": "teams.csv",
+              "columnReference": "id"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "url": "teams.csv",
+      "tableSchema": {
+        "aboutUrl": "https://example.org/team/{id}",
+        "primaryKey": "id",
+        "columns": [
+          {
+            "name": "id",
+            "suppressOutput": true
+          },
+          {
+            "name": "name",
+            "propertyUrl": "https://example.org/name",
+            "lang": "zh"
+          }
+        ]
+      }
+    }
+  ]
+}
