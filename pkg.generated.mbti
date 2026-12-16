@@ -4,11 +4,15 @@ package "prowk/mooncsvw"
 // Values
 pub fn bind_rows(Table, String) -> Array[Map[String, String]] raise CsvwError
 
+pub fn convert_table(Table, String) -> Array[Triple] raise CsvwError
+
 pub fn expand(String, Map[String, String]) -> String raise CsvwError
 
 pub fn literal(String, datatype? : String, lang? : String?) -> String raise CsvwError
 
 pub fn metadata(String) -> Array[Table] raise CsvwError
+
+pub fn ntriples(Array[Triple]) -> String
 
 pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwError
 
@@ -35,6 +39,12 @@ pub struct Table {
   columns : Array[Column]
   delimiter : Char
   primary : String?
+}
+
+pub struct Triple {
+  subject : String
+  predicate : String
+  object_term : String
 }
 
 // Type aliases
