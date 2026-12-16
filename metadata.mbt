@@ -18,7 +18,7 @@ pub struct ForeignKey {
 fn foreign_keys(s : Json) -> Array[ForeignKey] raise CsvwError {
   match get(s,"foreignKeys") {
     None => []
-    Some(Array(keys)) => keys.map(fn(k) {
+    Some(Array(keys)) => keys.map((k) => {
       guard attr(k,"columnReference") is Some(column) &&
         get(k,"reference") is Some(r) &&
         attr(r,"resource") is Some(resource) &&
@@ -67,7 +67,7 @@ fn table(j : Json) -> Table raise CsvwError {
     let nulls = match get(c,"null") {
       None => [""]
       Some(String(v)) => [v]
-      Some(Array(a)) => a.map(fn(x) { guard x is String(v) else { raise Invalid("null 应为字符串数组") }; v })
+      Some(Array(a)) => a.map((x) => { guard x is String(v) else { raise Invalid("null 应为字符串数组") }; v })
       _ => raise Invalid("非法 null 标记")
     }
     columns.push(Column::{name,property:attr(c,"propertyUrl"),link:attr(c,"valueUrl"),datatype:attr(c,"datatype").unwrap_or("string"),required:flag(c,"required"),nulls,lang:attr(c,"lang"),suppress:flag(c,"suppressOutput")})

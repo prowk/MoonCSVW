@@ -1,4 +1,4 @@
-pub suberror CsvwError {
+pub(all) suberror CsvwError {
   Invalid(String)
 }
 

@@ -21,7 +21,7 @@ pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwEr
 pub fn turtle(Array[Triple]) -> String
 
 // Errors
-pub suberror CsvwError {
+pub(all) suberror CsvwError {
   Invalid(String)
 }
 
