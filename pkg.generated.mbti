@@ -8,6 +8,8 @@ pub fn convert(Array[Table], Map[String, String]) -> Array[Triple] raise CsvwErr
 
 pub fn convert_table(Table, String) -> Array[Triple] raise CsvwError
 
+pub fn dot(Array[Triple]) -> String
+
 pub fn expand(String, Map[String, String]) -> String raise CsvwError
 
 pub fn literal(String, datatype? : String, lang? : String?) -> String raise CsvwError

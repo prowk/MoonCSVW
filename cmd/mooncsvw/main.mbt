@@ -30,8 +30,8 @@ fn load_text(path : String, name : String) -> String raise @csvw.CsvwError {
 fn run() -> Unit raise @csvw.CsvwError {
   let path = arg(0)
   let format = arg(1)
-  if path == "" || !["","nt","ttl","check"].contains(format) || arg(2) != "" {
-    raise @csvw.Invalid("用法: moon run cmd/mooncsvw -- <metadata.json> [nt|ttl|check]")
+  if path == "" || !["","nt","ttl","dot","check"].contains(format) || arg(2) != "" {
+    raise @csvw.Invalid("用法: moon run cmd/mooncsvw -- <metadata.json> [nt|ttl|dot|check]")
   }
   let tables = @csvw.metadata(load_text(path,""))
   let files = Map([])
@@ -41,6 +41,7 @@ fn run() -> Unit raise @csvw.CsvwError {
   }
   let graph = @csvw.convert(tables,files)
   match format {
+    "dot" => output(@csvw.dot(graph))
     "ttl" => output(@csvw.turtle(graph))
     "check" => println("校验通过，共 \{tables.length()} 张表，\{graph.length()} 条三元组")
     _ => output(@csvw.ntriples(graph))
