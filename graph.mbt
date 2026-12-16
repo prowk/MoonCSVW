@@ -12,8 +12,11 @@ fn check_schema(t : Table) -> Unit raise CsvwError {
 }
 
 pub fn convert_table(t : Table, csv : String) -> Array[Triple] raise CsvwError {
+  convert([t],Map([(t.url,csv)]))
+}
+
+fn map_rows(t : Table, rows : Array[Map[String,String]]) -> Array[Triple] raise CsvwError {
   check_schema(t)
-  let rows = bind_rows(t,csv)
   let graph = []
   for i,row in rows {
     let subject = expand(t.about,row) catch { Invalid(e) => raise Invalid("记录 \{i+2} 主体: \{e}") }

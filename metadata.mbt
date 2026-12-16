@@ -9,7 +9,28 @@ pub struct Column {
   suppress : Bool
 }
 
+pub struct ForeignKey {
+  column : String
+  resource : String
+  target : String
+}
+
+fn foreign_keys(s : Json) -> Array[ForeignKey] raise CsvwError {
+  match get(s,"foreignKeys") {
+    None => []
+    Some(Array(keys)) => keys.map(fn(k) {
+      guard attr(k,"columnReference") is Some(column) &&
+        get(k,"reference") is Some(r) &&
+        attr(r,"resource") is Some(resource) &&
+        attr(r,"columnReference") is Some(target) else { raise Invalid("仅支持单列外键") }
+      ForeignKey::{column,resource,target}
+    })
+    _ => raise Invalid("foreignKeys 应为数组")
+  }
+}
+
 pub struct Table {
+  foreign : Array[ForeignKey]
   url : String
   about : String
   columns : Array[Column]
@@ -57,7 +78,7 @@ fn table(j : Json) -> Table raise CsvwError {
   let primary = attr(s,"primaryKey")
   if primary is Some(k) && !seen.contains(k) { raise Invalid("未知主键 \{k}") }
   guard attr(s,"aboutUrl") is Some(about) else { raise Invalid("请在 tableSchema 指定 aboutUrl") }
-  {url:attr(j,"url").unwrap_or(""),about,columns,delimiter,primary}
+  {foreign:foreign_keys(s),url:attr(j,"url").unwrap_or(""),about,columns,delimiter,primary}
 }
 
 pub fn metadata(source : String) -> Array[Table] raise CsvwError {

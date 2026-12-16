@@ -4,6 +4,8 @@ package "prowk/mooncsvw"
 // Values
 pub fn bind_rows(Table, String) -> Array[Map[String, String]] raise CsvwError
 
+pub fn convert(Array[Table], Map[String, String]) -> Array[Triple] raise CsvwError
+
 pub fn convert_table(Table, String) -> Array[Triple] raise CsvwError
 
 pub fn expand(String, Map[String, String]) -> String raise CsvwError
@@ -33,7 +35,14 @@ pub struct Column {
   suppress : Bool
 }
 
+pub struct ForeignKey {
+  column : String
+  resource : String
+  target : String
+}
+
 pub struct Table {
+  foreign : Array[ForeignKey]
   url : String
   about : String
   columns : Array[Column]
