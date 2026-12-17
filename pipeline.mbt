@@ -67,6 +67,7 @@ pub fn process_tables(
       let names = cols.map(c => c.name)
       let mut number = 0
       let mut physical = 1
+      let mut fault = ""
       let report = (id : String, col : String, msg : String) => {
         if errors.length() < cap {
           errors.push(Issue::{
@@ -135,7 +136,8 @@ pub fn process_tables(
               if errors.length() >= cap {
                 break
               }
-              map_cell(c, row, parse_type, rule, triple => {
+              let mut id = "template"
+              map_cell(c, row, parse_type, rule, k => id = k, triple => {
                 triples += 1
                 emit(Evidence::{
                   triple,
@@ -151,19 +153,20 @@ pub fn process_tables(
                   rule: c.effective,
                 })
               }) catch {
-                Invalid(e) => report("cell", c.name, e)
+                Invalid(e) => report(id, c.name, e)
               }
             }
           }
           errors.length() < cap
         },
+        location=(rec, ln, col) => {
+          number = rec
+          physical = ln
+          fault = col.to_string()
+        },
         delimiter=t.delimiter,
       ) catch {
-        Invalid(e) =>
-          if pass == 1 {
-            number += 1
-            report("csv", "", e)
-          }
+        Invalid(e) => if pass == 1 { report("csv", fault, e) }
       }
       if pass == 1 && number == 0 && errors.is_empty() {
         report("empty", "", "缺少记录")

@@ -40,7 +40,7 @@ pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwEr
 
 pub fn process_tables(Array[Table], (String) -> Iter[String], (Evidence) -> Unit, index? : (String, String, Int32) -> Int32, limit? : Int32, parse_type? : (Column, String) -> String raise CsvwError, rule? : (Column, String) -> Unit raise CsvwError) -> Report
 
-pub fn scan_csv(Iter[String], (Int32, Int32, Array[String]) -> Bool, delimiter? : Char) -> Unit raise CsvwError
+pub fn scan_csv(Iter[String], (Int32, Int32, Array[String]) -> Bool, location? : (Int32, Int32, Int32) -> Unit, delimiter? : Char) -> Unit raise CsvwError
 
 pub fn trace(Evidence) -> @json.Json
 

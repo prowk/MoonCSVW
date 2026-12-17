@@ -70,6 +70,7 @@ fn map_cell(
   row : Map[String, String],
   parse_type : (Column, String) -> String raise CsvwError,
   rule : (Column, String) -> Unit raise CsvwError,
+  stage : (String) -> Unit,
   emit : (Triple) -> Unit,
 ) -> Unit raise CsvwError {
   if c.suppress && c.virtual_col {
@@ -98,12 +99,16 @@ fn map_cell(
         .collect()
     }
     if c.required && values.is_empty() {
+      stage("required")
       raise Invalid("缺少必填值")
     }
     for item in values {
-      constraints(c, item)
-      rule(c, item)
+      stage("datatype")
       let term = parse_type(c, item)
+      constraints(c, item, stage)
+      stage("custom")
+      rule(c, item)
+      stage("template")
       if !c.suppress && c.property is Some(prop) {
         let predicate = expand(prop, row)
         let object_term = match c.link {

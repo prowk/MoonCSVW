@@ -98,8 +98,15 @@ fn bound(j : Json, key : String) -> String? raise CsvwError {
 }
 
 ///|
-fn constraints(c : Column, v : String) -> Unit raise CsvwError {
+fn constraints(
+  c : Column,
+  v : String,
+  stage : (String) -> Unit,
+) -> Unit raise CsvwError {
   let dt = c.rules
+  if dt is Object(obj) && obj.is_empty() {
+    return
+  }
   let length = v.iter().count().to_string()
   for
     k in [
@@ -107,6 +114,7 @@ fn constraints(c : Column, v : String) -> Unit raise CsvwError {
       "maxExclusive", "minimum", "maximum",
     ] {
     if bound(dt, k) is Some(b) {
+      stage(k)
       let size = k.contains("ength")
       let value = if size { length } else { v }
       if !numeric(b, !size) || !numeric(value, true) {
@@ -125,6 +133,7 @@ fn constraints(c : Column, v : String) -> Unit raise CsvwError {
     }
   }
   if attr(dt, "format") is Some(mask) {
+    stage("format")
     if mask == "yyyy-MM-dd" && date_ok(v) {
       return
     }

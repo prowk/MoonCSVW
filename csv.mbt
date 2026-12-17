@@ -26,6 +26,7 @@ pub fn parse_csv(
 pub fn scan_csv(
   chunks : Iter[String],
   accept : (Int32, Int32, Array[String]) -> Bool,
+  location~ : (Int32, Int32, Int32) -> Unit = (_, _, _) => (),
   delimiter~ : Char = ',',
 ) -> Unit raise CsvwError {
   let mut line = 1
@@ -83,6 +84,7 @@ pub fn scan_csv(
         closed = false
         quoted = true
       } else if closed || c == '"' {
+        location(number, line, row.length() + 1)
         raise Invalid(
           "第 \{number} 条记录（物理行 \{line}，列 \{row.length()+1}）的引号不合法",
         )
@@ -92,6 +94,7 @@ pub fn scan_csv(
     }
   }
   if quoted {
+    location(number, line, row.length() + 1)
     raise Invalid(
       "第 \{number} 条记录（物理行 \{line}，列 \{row.length()+1}）的引号未闭合",
     )
