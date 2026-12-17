@@ -1,76 +1,67 @@
 # MoonCSVW
 
-使用 MoonBit 把 CSV 行映射为 RDF 实体、属性和关系。适合将部门目录、产品清单等关联表导入知识图谱。项目实现 [W3C CSVW 元数据](https://www.w3.org/TR/tabular-metadata/) 和 [CSV2RDF](https://www.w3.org/TR/csv2rdf/) 的常用子集，输出业务三元组。
+用 MoonBit 将 CSV 表格转换成 RDF，校验复合键、跨表引用和字段约束。映射规则保存在 CSVW 元数据中，可在命令行、MoonBit 程序和浏览器复用。支持 N-Triples、Turtle、JSON-LD、Graphviz DOT、逐条来源记录和快照差集。
 
-## 运行示例
+[接口与规则](docs/guide.md) · [规范覆盖和性能数据](docs/validation.md) · [扩展示例](examples/extension/main.mbt)
 
-需要 MoonBit 和 Node.js 22.14 或更新版本。默认构建目标为 JS，无第三方运行时依赖。克隆仓库后即可运行示例。
+## 从表格开始
+
+需要 MoonBit 工具链和 Node.js 22.14 或更新版本。可直接构建，无需安装第三方运行时依赖。
 
 ```sh
 git clone https://github.com/prowk/MoonCSVW.git
 cd MoonCSVW
 moon run cmd/mooncsvw -- examples/team/metadata.json check
-moon run cmd/mooncsvw -- examples/team/metadata.json nt
 moon run cmd/mooncsvw -- examples/team/metadata.json ttl
-moon run cmd/mooncsvw -- examples/team/metadata.json dot
 ```
 
-[示例元数据](examples/team/metadata.json) 将三名员工和两个部门关联起来。校验通过后应有 10 条三元组。两名员工指向同一个研发部，第二名员工的职级为 NA，因此省略该属性。
+[员工与部门](examples/team/metadata.json)包含 3 名员工和 2 个部门，生成 10 条三元组。两名员工都指向研发部。示例中的 NA 被识别为空值，缺失的职级不生成属性。
 
 ```nt
 <https://example.org/person/1> <https://example.org/memberOf> <https://example.org/team/R%26D> .
 <https://example.org/team/R%26D> <https://example.org/name> "研发部"@zh .
 ```
 
-省略格式时输出 N-Triples。ttl 合并同一主体的属性。dot 输出可交给 Graphviz 渲染的有向图。check 完成相同的转换并只打印统计。错误写入标准错误。可临时将 people.csv 中第一条记录的 R&D 改为 QA，观察外键报错后恢复。
+[商品与库存](examples/catalog/metadata.json)通过国家和 SKU 的组合区分同名商品。多值标签拆成独立属性，虚拟列补充 RDF 类型。该示例应产生 14 条三元组。
 
-## 关联商品和库存
+## 使用自己的数据
 
-[商品目录示例](examples/catalog/metadata.json) 中，CN 和 JP 两条商品记录使用相同的 SKU。复合主键 `["country","sku"]` 区分两者，库存表按相同顺序引用这两列。运行下列命令会生成 14 条三元组。
+在 UTF-8 终端中运行以下命令。将生成的 JSON 放在 CSV 同一目录。使用旧版 Windows PowerShell 时请将输出显式保存为 UTF-8。
 
 ```sh
-moon run cmd/mooncsvw -- examples/catalog/metadata.json ttl
+moon run cmd/mooncsvw -- data.csv infer > metadata.json
+moon run cmd/mooncsvw -- metadata.json explain
+moon run cmd/mooncsvw -- metadata.json report 50
+moon run cmd/mooncsvw -- metadata.json nt > current.nt
+moon run cmd/mooncsvw -- metadata.json trace > sources.jsonl
+moon run cmd/mooncsvw -- previous.nt diff current.nt
 ```
 
-```turtle
-<https://example.org/product/CN/P01>
-  <https://schema.org/name> "便携键盘"@zh ;
-  <https://schema.org/keywords> "无线", "轻薄" ;
-  <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://schema.org/Product> .
+推断后请检查表头、空值和 `csvw:review` 提示。长期更新的数据集应配置基于业务键的 `aboutUrl`，否则默认行号在排序后会改变。需要图形预览时安装 Graphviz 并运行：
+
+```sh
+moon run cmd/mooncsvw -- examples/catalog/metadata.json dot | dot -Tsvg -o graph.svg
 ```
 
-- `separator` 将标签字段按指定字符串拆成多个字面量。空值标记也适用于拆分后的各项。多值列不能用作键、模板变量或链接列。
-- `virtual: true` 允许在末尾声明不占用 CSV 字段的列。使用 `propertyUrl` 和 `valueUrl` 为每行生成一条关系，例如为商品标记 RDF 类型。
+## 本地浏览器预检
 
-## 自定义映射
-
-1. 为单表指定 url 和 tableSchema，多张表则放进 tables 数组。CLI 从元数据目录或其子目录读取本地 UTF-8 文件。默认分隔符为逗号，可在表的 dialect.delimiter 中指定单个字符。
-2. 按 CSV 表头顺序填写 columns，每列的 name 必须与表头一致。示例中的 id 通过 suppressOutput 仅参与模板替换。primaryKey 检查唯一性，foreignKeys 检查引用是否存在，支持单列和复合键，按原始字符串逐项比较。引用端须匹配目标主键的列序，含空值的外键跳过检查。
-3. tableSchema.aboutUrl 定义主体，列的 propertyUrl 定义谓词，valueUrl 定义指向另一实体的地址。外键只校验，生成链接需要显式提供 valueUrl。模板支持简单的 {列名} 替换，变量按 UTF-8 百分号编码。使用 http、https 或 urn 绝对地址。
-4. 普通列生成字面量。datatype 支持 string、integer、decimal 和 boolean。字符串可带 lang。null 接受单个标记或数组，默认空字符串。required 拒绝空值。记录号从 1 开始并包含表头，字段内的换行不另计。
-
-## 作为库调用
-
-将模块根包导入为 @csvw，宿主负责读取文本。以下函数返回 Turtle 字符串：
-
-```moonbit
-fn render(spec : String, files : Map[String, String]) -> String raise @csvw.CsvwError {
-  let tables = @csvw.metadata(spec)
-  let graph = @csvw.convert(tables, files)
-  @csvw.turtle(graph)
-}
+```sh
+moon build --release
+node tools/serve.mjs
 ```
 
-files 的键与各表 url 完全一致。单表也可调用 convert_table。检查项目和运行小型回归集使用 `moon check` 和 `moon test`。
+打开 [127.0.0.1:8173](http://127.0.0.1:8173/)，选择单表文件或编辑样例，检查推断结果后点击“校验并预览”。页面最多显示 50 条错误和 20 条来源记录。可保存规则供下次使用，运行 CLI 前请确认 url 与文件名一致。浏览器读取整份文件，大表请用 CLI。服务器仅提供页面和编译后的核心模块。
 
-只需校验时可调用 `@csvw.validate(tables, files)`，返回三元组数量。它与 `convert` 共用验证流程，保留输入行和主键索引，逐条统计输出。
+## 验证
 
-### 从 0.1 升级
+```sh
+moon check
+moon test
+moon test --target wasm-gc
+moon run examples/extension
+moon build --release
+node tools/smoke.mjs
+node bench/run.mjs 50000
+```
 
-元数据中的单列键仍可使用字符串。MoonBit 接口中的 `Table.primary`、`ForeignKey.column` 和 `ForeignKey.target` 已改为字符串数组。无主键时 `Table.primary` 为空数组。
-
-## 支持范围
-
-转换在内存中完成，遇到第一处错误即停止。暂不覆盖远程上下文、相对 IRI 解析、完整 URI 模板和标准模式的行级溯源。未识别的元数据属性可能被忽略。尚未通过完整 W3C 一致性测试。
-
-核心解析与映射使用 MoonBit 编写，命令行通过 Node.js 读取文件和处理标准流。采用 [Apache-2.0](LICENSE) 许可证。
+项目采用 [Apache-2.0](LICENSE)。公开测试数据的许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。
