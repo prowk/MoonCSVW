@@ -1,0 +1,9 @@
+import {
+  "prowk/mooncsvw" @csvw,
+}
+
+supported_targets = "js"
+
+options(
+  link: { "js": { "exports": [ "preview" ], "format": "esm" } },
+)

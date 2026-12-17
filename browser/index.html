@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoonCSVW · 表格预检</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw;background:#f3f6f6;color:#122b35;font:16px/1.6 system-ui}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #ccd6d7}b{font-size:22px}small{color:#30635b}
+main{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:22px 0}
+label{font-weight:600}textarea,pre{display:block;width:100%;background:white;border:1px solid #b9caca;border-radius:8px;padding:16px;font:14px/1.6 monospace;margin:8px 0;resize:vertical}
+textarea{height:290px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:440px;overflow:auto}
+button{font:inherit;cursor:pointer;color:white;background:#146756;border:0;border-radius:6px;padding:9px 18px}
+button.secondary{background:#dfeae7;color:#17473f}output{font-weight:bold}input{max-width:100%}
+@media(max-width:700px){main{grid-template-columns:1fr}textarea{height:220px}}
+</style>
+<header><b>MoonCSVW</b><small>本地处理 · 文件不会上传</small></header>
+<h1>导入前检查表格</h1>
+<p>打开单表 CSV 或直接编辑样例。先推断列规则，核对类型和空值标记，再根据报告修正数据。</p>
+<nav><input type="file" id="file" accept=".csv,.tsv,.txt" aria-label="打开表格"><button id="infer" class="secondary">重新推断规则</button></nav>
+<main>
+<label>CSV 数据<textarea id="csv" spellcheck="false">id,name,price
+001,键盘,98.50
+002,鼠标,39.90</textarea></label>
+<label>可编辑的 CSVW 元数据<textarea id="spec" spellcheck="false"></textarea></label>
+</main>
+<nav><output id="status" aria-live="polite">正在加载核心库…</output><button id="save" class="secondary">保存规则</button><button id="run">校验并预览</button></nav>
+<pre id="details"></pre>
+<script type="module">
+import {preview} from './browser.js'
+const el=id=>document.getElementById(id)
+function run(reset){
+  const data=JSON.parse(preview(el('csv').value,reset?'':el('spec').value))
+  if(data.error){el('status').textContent='无法解析';el('details').textContent=data.error;return}
+  el('spec').value=data.metadata
+  const {errors,triples,stopped}=data.report
+  el('status').textContent=errors.length?'发现 '+errors.length+' 项错误'+(stopped?'，达到上限':''):'校验通过 · '+triples+' 条三元组'
+  const tips=JSON.parse(data.metadata)['csvw:review']||[]
+  el('details').textContent=[...tips,...errors.map(e=>'物理行 '+e.line+' · 记录 '+e.record+' · '+e.column+' ['+e.rule+'] '+e.message),...data.sample.map(e=>e.triple.trim())].join('\n')
+}
+el('file').onchange=async e=>{const f=e.target.files[0];if(f){el('csv').value=await f.text();run(true)}}
+el('run').onclick=()=>run(false)
+el('infer').onclick=()=>run(true)
+el('save').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([el('spec').value],{type:'application/json'}))
+  a.download='metadata.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+run(true)
+</script>
+</html>
