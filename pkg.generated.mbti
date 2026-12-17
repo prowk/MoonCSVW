@@ -55,6 +55,9 @@ pub(all) suberror CsvwError {
 
 // Types and methods
 pub struct Column {
+  subject_plan : Array[Segment]
+  predicate_plan : Array[Segment]
+  object_plan : Array[Segment]?
   name : String
   property : String?
   link : String?
@@ -104,6 +107,11 @@ pub struct Report {
   stopped : Bool
 }
 pub fn Report::to_json(Self) -> @json.Json
+
+pub enum Segment {
+  Fixed(String)
+  Variable(String)
+}
 
 pub struct Table {
   foreign : Array[ForeignKey]

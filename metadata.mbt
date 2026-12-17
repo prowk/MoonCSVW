@@ -1,5 +1,8 @@
 ///|
 pub struct Column {
+  subject_plan : Array[Segment]
+  predicate_plan : Array[Segment]
+  object_plan : Array[Segment]?
   name : String
   property : String?
   link : String?
@@ -172,10 +175,17 @@ fn table(j : Json, group : Json) -> Table raise CsvwError {
       Some(Object(_) as o) => o
       _ => Json::empty_object()
     }
+    let link = attr(c, "valueUrl")
     columns.push(Column::{
+      subject_plan: compile_iri(attr(c, "aboutUrl").unwrap()),
+      predicate_plan: compile_iri(attr(c, "propertyUrl").unwrap()),
+      object_plan: match link {
+        Some(u) => Some(compile_iri(u))
+        None => None
+      },
       name,
       property: attr(c, "propertyUrl"),
-      link: attr(c, "valueUrl"),
+      link,
       rules,
       effective: c,
       origins,

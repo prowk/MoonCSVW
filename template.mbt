@@ -24,36 +24,71 @@ pub fn expand(
   template : String,
   values : Map[String, String],
 ) -> String raise CsvwError {
-  let out = StringBuilder()
-  let mut key = StringBuilder()
+  render_iri(compile_iri(template), values)
+}
+
+///|
+/// 在编译期拆分常量与变量，热路径无需重新扫描模板。
+pub enum Segment {
+  Fixed(String)
+  Variable(String)
+}
+
+///|
+fn compile_iri(template : String) -> Array[Segment] raise CsvwError {
+  let parts = []
+  let mut out = StringBuilder()
   let mut inside = false
   for c in template {
     if c == '{' && !inside {
+      parts.push(Fixed(out.to_string()))
+      out = StringBuilder()
       inside = true
-      key = StringBuilder()
     } else if c == '}' && inside {
-      let name = key.to_string()
-      guard values.get(name) is Some(v) && v != "" else {
-        raise Invalid("模板变量缺失或为空: \{name}")
+      let name = out.to_string()
+      if name == "" {
+        raise Invalid("空模板变量")
       }
-      out.write_string(encode_component(v))
+      parts.push(Variable(name))
+      out = StringBuilder()
       inside = false
     } else if c == '{' || c == '}' {
       raise Invalid("模板括号不匹配")
-    } else if inside {
-      key.write_char(c)
-    } else if c.to_int() <= 32 || "<>\"\\^|\u{60}".contains_char(c) {
+    } else if !inside && (c.to_int() <= 32 || "<>\"\\^|\u{60}".contains_char(c)) {
       raise Invalid("IRI 包含非法字符")
     } else {
       out.write_char(c)
     }
   }
-  let result = out.to_string()
   if inside ||
-    !(result.has_prefix("https://") ||
-    result.has_prefix("http://") ||
-    result.has_prefix("urn:")) {
+    !(template.has_prefix("https://") ||
+    template.has_prefix("http://") ||
+    template.has_prefix("urn:")) {
     raise Invalid("模板未闭合或不是绝对 IRI: \{template}")
   }
-  result
+  parts.push(Fixed(out.to_string()))
+  parts
+}
+
+///|
+fn render_iri(
+  parts : Array[Segment],
+  values : Map[String, String],
+) -> String raise CsvwError {
+  if parts is [Fixed(text)] {
+    return text
+  }
+  let out = StringBuilder()
+  for p in parts {
+    match p {
+      Fixed(text) => out.write_string(text)
+      Variable(name) => {
+        guard values.get(name) is Some(v) && v != "" else {
+          raise Invalid("模板变量缺失或为空: \{name}")
+        }
+        out.write_string(encode_component(v))
+      }
+    }
+  }
+  out.to_string()
 }

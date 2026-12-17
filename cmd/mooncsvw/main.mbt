@@ -34,10 +34,12 @@ extern "js" fn session(
 ) -> (Int32, String, String, Int32) -> String =
   #| path => {
   #|   const fs=process.getBuiltinModule("fs"), p=process.getBuiltinModule("path");
+  #|   const budget=Number(process.env.CSVW_INDEX_BYTES ?? 33554432);
+  #|   if(!Number.isSafeInteger(budget)||budget<0)throw Error("CSVW_INDEX_BYTES 必须为非负整数");
+  #|   const versions=new Map();
   #|   const dir=fs.mkdtempSync(p.join(process.getBuiltinModule("os").tmpdir(),"moon-csvw-"));
   #|   const buf=Buffer.alloc(65536), cache=new Map(), queries=new Map();
   #|   let input, decoder, db, out, pending="", size=0, disk=0, memory=0;
-  #|   const budget=Number(process.env.CSVW_INDEX_BYTES ?? 33554432);
   #|   const sql=p.join(dir,"keys.db"), spool=p.join(dir,"output");
   #|   const close=()=>{if(input!=null){fs.closeSync(input);input=null}};
   #|   process.once("exit",()=>{
@@ -86,6 +88,10 @@ extern "js" fn session(
   #|       const root=fs.realpathSync(p.dirname(path)), target=fs.realpathSync(p.resolve(root,a));
   #|       const rel=p.relative(root,target);
   #|       if(!a||p.isAbsolute(rel)||rel.split(p.sep)[0]===".."||!fs.statSync(target).isFile()) throw Error("非法输入路径 "+a);
+  #|       const stat=fs.statSync(target,{bigint:true});
+  #|       const stamp=[target,stat.ino,stat.mtimeNs,stat.size].join(":");
+  #|       if(versions.has(a)&&versions.get(a)!==stamp)throw Error("扫描期间数据文件发生变化 "+a);
+  #|       versions.set(a,stamp);
   #|       input=fs.openSync(target,"r");
   #|       decoder=new TextDecoder("utf-8",{fatal:true});
   #|     }else if(op===1){
@@ -107,7 +113,7 @@ extern "js" fn session(
 
 ///|
 extern "js" fn integer(s : String) -> Int32 =
-  #| s=>Number(s)|0
+  #| s=>/^[0-9]+$/.test(s)&&Number(s)<=2147483647?Number(s):0
 
 ///|
 extern "js" fn basename(path : String) -> String =

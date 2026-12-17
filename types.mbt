@@ -151,3 +151,24 @@ fn constraints(
     }
   }
 }
+
+///|
+fn check_constraints(c : Column) -> Unit raise CsvwError {
+  ignore(attr(c.rules, "format"))
+  for
+    k in [
+      "minLength", "maxLength", "length", "minInclusive", "maxInclusive", "minExclusive",
+      "maxExclusive", "minimum", "maximum",
+    ] {
+    if bound(c.rules, k) is Some(b) {
+      let size = k.contains("ength")
+      if (size && (b.has_prefix("-") || !numeric(b, false))) ||
+        (
+          !size &&
+          (!["decimal", "integer"].contains(c.datatype) || !numeric(b, true))
+        ) {
+        raise Invalid("列 \{c.name} 约束 \{k} 的类型或边界无效")
+      }
+    }
+  }
+}

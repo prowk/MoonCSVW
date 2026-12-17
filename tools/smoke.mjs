@@ -35,6 +35,11 @@ try{
   assert.equal(JSON.parse(run([meta,'report','2'],1)).errors.length,2)
   assert.equal(JSON.parse(run([meta,'check'],1)).errors.length,1)
   assert.equal(JSON.parse(run([meta,'not-a-format'],2)).rule,'input')
+  writeFileSync(csv,'id;date;price\n"first\nsecond";2024-01-01;1\n"broken')
+  const broken=JSON.parse(run([meta,'report'],1)).errors[0]
+  assert.deepEqual([broken.line,broken.record,broken.column],[4,3,'1'])
+  writeFileSync(csv,'id;date;price\n'+ 'A'.repeat(65520)+'语音中文;2024-01-01;1')
+  assert.equal(JSON.parse(run([meta,'report'])).triples,3)
   const old=join(dir,'old.nt'), current=join(dir,'current.nt')
   writeFileSync(old,before+before)
   writeFileSync(current,before)

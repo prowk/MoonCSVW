@@ -36,15 +36,12 @@ fn check_schema(t : Table) -> Unit raise CsvwError {
   }
   ignore(expand(t.about, variables))
   for c in t.columns {
-    if attr(c.effective, "aboutUrl") is Some(a) {
-      ignore(expand(a, variables))
+    ignore(render_iri(c.subject_plan, variables))
+    ignore(render_iri(c.predicate_plan, variables))
+    if c.object_plan is Some(plan) {
+      ignore(render_iri(plan, variables))
     }
-    if c.property is Some(p) {
-      ignore(expand(p, variables))
-    }
-    if c.link is Some(u) {
-      ignore(expand(u, variables))
-    }
+    check_constraints(c)
     if c.lang is Some(tag) && (!valid_lang(tag) || c.datatype != "string") {
       raise Invalid("列 \{c.name} 的语言标签无效")
     }
@@ -79,13 +76,13 @@ fn map_cell(
   if !c.virtual_col && !row.contains(c.name) {
     return
   }
-  let subject = expand(attr(c.effective, "aboutUrl").unwrap(), row)
+  let subject = render_iri(c.subject_plan, row)
   if c.virtual_col {
-    if !c.suppress && c.property is Some(prop) && c.link is Some(url) {
+    if !c.suppress && c.object_plan is Some(url) {
       emit(Triple::{
         subject,
-        predicate: expand(prop, row),
-        object_term: "<" + expand(url, row) + ">",
+        predicate: render_iri(c.predicate_plan, row),
+        object_term: "<" + render_iri(url, row) + ">",
       })
     }
   } else if row.get(c.name) is Some(v) {
@@ -109,11 +106,11 @@ fn map_cell(
       stage("custom")
       rule(c, item)
       stage("template")
-      if !c.suppress && c.property is Some(prop) {
-        let predicate = expand(prop, row)
-        let object_term = match c.link {
+      if !c.suppress {
+        let predicate = render_iri(c.predicate_plan, row)
+        let object_term = match c.object_plan {
           None => term
-          Some(url) => "<" + expand(url, row) + ">"
+          Some(url) => "<" + render_iri(url, row) + ">"
         }
         emit(Triple::{ subject, predicate, object_term, })
       }

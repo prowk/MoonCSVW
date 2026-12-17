@@ -1,4 +1,4 @@
-// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 软件及文档许可。
+// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 三条款 BSD 许可，见 THIRD_PARTY.md。
 
 ///|
 test "W3C CSVW test231 主键" {
@@ -14,7 +14,7 @@ test "W3C CSVW test231 主键" {
   assert_eq(ok, true)
 }
 
-// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 软件及文档许可。
+// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 三条款 BSD 许可，见 THIRD_PARTY.md。
 
 ///|
 test "W3C CSVW test232 主键" {
@@ -30,7 +30,7 @@ test "W3C CSVW test232 主键" {
   assert_eq(ok, false)
 }
 
-// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 软件及文档许可。
+// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 三条款 BSD 许可，见 THIRD_PARTY.md。
 
 ///|
 test "W3C CSVW test233 主键" {
@@ -46,7 +46,7 @@ test "W3C CSVW test233 主键" {
   assert_eq(ok, true)
 }
 
-// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 软件及文档许可。
+// 来源 https://github.com/w3c/csvw/tree/gh-pages/tests ，W3C 三条款 BSD 许可，见 THIRD_PARTY.md。
 
 ///|
 test "W3C CSVW test234 主键" {

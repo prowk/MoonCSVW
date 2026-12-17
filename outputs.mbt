@@ -49,6 +49,7 @@ pub fn trace(e : Evidence) -> Json {
       Some(v) => Json::string(v)
       None => Json::null()
     },
+    "term": Json::string(e.triple.object_term),
     "rule": e.rule,
     "triple": Json::string(ntriples([e.triple])),
   })
