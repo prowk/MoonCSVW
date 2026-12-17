@@ -65,59 +65,52 @@ pub fn convert_table(t : Table, csv : String) -> Array[Triple] raise CsvwError {
 }
 
 ///|
-fn map_rows(
-  t : Table,
-  rows : Array[Map[String, String]],
+fn map_cell(
+  c : Column,
+  row : Map[String, String],
+  parse_type : (Column, String) -> String raise CsvwError,
+  rule : (Column, String) -> Unit raise CsvwError,
   emit : (Triple) -> Unit,
 ) -> Unit raise CsvwError {
-  for i, row in rows {
-    row["_row"] = (i + 1).to_string()
-    let default_subject = expand(t.about, row) catch {
-      Invalid(e) => raise Invalid("记录 \{i+2} 主体: \{e}")
+  if c.suppress && c.virtual_col {
+    return
+  }
+  if !c.virtual_col && !row.contains(c.name) {
+    return
+  }
+  let subject = expand(attr(c.effective, "aboutUrl").unwrap(), row)
+  if c.virtual_col {
+    if !c.suppress && c.property is Some(prop) && c.link is Some(url) {
+      emit(Triple::{
+        subject,
+        predicate: expand(prop, row),
+        object_term: "<" + expand(url, row) + ">",
+      })
     }
-    for c in t.columns {
-      try {
-        let subject = if c.origins.get("aboutUrl") == Some("column") {
-          expand(attr(c.effective, "aboutUrl").unwrap(), row)
-        } else {
-          default_subject
+  } else if row.get(c.name) is Some(v) {
+    let values = match c.separator {
+      None => [v]
+      Some(sep) =>
+        v
+        .split(sep)
+        .map(part => part.to_owned())
+        .filter(part => !c.nulls.contains(part))
+        .collect()
+    }
+    if c.required && values.is_empty() {
+      raise Invalid("缺少必填值")
+    }
+    for item in values {
+      constraints(c, item)
+      rule(c, item)
+      let term = parse_type(c, item)
+      if !c.suppress && c.property is Some(prop) {
+        let predicate = expand(prop, row)
+        let object_term = match c.link {
+          None => term
+          Some(url) => "<" + expand(url, row) + ">"
         }
-        if c.virtual_col {
-          if !c.suppress && c.property is Some(prop) && c.link is Some(url) {
-            emit(Triple::{
-              subject,
-              predicate: expand(prop, row),
-              object_term: "<" + expand(url, row) + ">",
-            })
-          }
-        } else if row.get(c.name) is Some(v) {
-          let values = match c.separator {
-            None => [v]
-            Some(sep) =>
-              v
-              .split(sep)
-              .map(part => part.to_owned())
-              .filter(part => !c.nulls.contains(part))
-              .collect()
-          }
-          if c.required && values.is_empty() {
-            raise Invalid("缺少必填值")
-          }
-          for item in values {
-            constraints(c, item)
-            let term = literal(item, datatype=c.datatype, lang=c.lang)
-            if !c.suppress && c.property is Some(prop) {
-              let predicate = expand(prop, row)
-              let object_term = match c.link {
-                None => term
-                Some(url) => "<" + expand(url, row) + ">"
-              }
-              emit(Triple::{ subject, predicate, object_term, })
-            }
-          }
-        }
-      } catch {
-        Invalid(e) => raise Invalid("记录 \{i+2} 列 \{c.name}: \{e}")
+        emit(Triple::{ subject, predicate, object_term, })
       }
     }
   }

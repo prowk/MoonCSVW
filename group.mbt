@@ -26,44 +26,15 @@ fn visit(
   sources : Map[String, String],
   emit : (Triple) -> Unit,
 ) -> Unit raise CsvwError {
-  let indices = Map([])
-  let primary = Map([])
-  let datasets = []
   for t in tables {
-    if indices.contains(t.url) {
-      raise Invalid("重复表名 \{t.url}")
-    }
-    guard sources.get(t.url) is Some(csv) else {
+    if !sources.contains(t.url) {
       raise Invalid("找不到数据表 \{t.url}")
     }
-    let (rows, keys) = indexed_rows(t, csv) catch {
-      Invalid(e) => raise Invalid("\{t.url}: \{e}")
-    }
-    if !t.primary.is_empty() {
-      primary[t.url] = t.primary
-    }
-    indices[t.url] = keys
-    datasets.push(rows)
   }
-  for i, t in tables {
-    for fk in t.foreign {
-      if primary.get(fk.resource) != Some(fk.target) ||
-        !fk.column.iter().all(name => t.columns.map(c => c.name).contains(name)) {
-        raise Invalid(
-          "\{t.url} 外键定义无效: \{fk.column.join(",")} -> \{fk.resource}.\{fk.target.join(",")}",
-        )
-      }
-      for n, row in datasets[i] {
-        if key_value(row, fk.column) is Some(v) &&
-          !indices[fk.resource].contains(v) {
-          raise Invalid(
-            "\{t.url} 记录 \{n+2} 列 \{fk.column.join(",")}: \{fk.resource} 找不到键 \{v}",
-          )
-        }
-      }
-    }
-    map_rows(t, datasets[i], emit) catch {
-      Invalid(e) => raise Invalid("\{t.url}: \{e}")
-    }
+  let report = process_tables(tables, url => [sources[url]].iter(), e => {
+    emit(e.triple)
+  })
+  if report.errors is [e, ..] {
+    raise Invalid("\{e.file} 记录 \{e.record} 列 \{e.column}: \{e.message}")
   }
 }

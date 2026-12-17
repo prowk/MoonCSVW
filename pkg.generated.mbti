@@ -8,15 +8,29 @@ import {
 // Values
 pub fn bind_rows(Table, String) -> Array[Map[String, String]] raise CsvwError
 
+pub fn builtin_parser(Column, String) -> String raise CsvwError
+
 pub fn convert(Array[Table], Map[String, String]) -> Array[Triple] raise CsvwError
 
 pub fn convert_table(Table, String) -> Array[Triple] raise CsvwError
+
+pub fn difference(Iter[String], Iter[String]) -> @json.Json
 
 pub fn dot(Array[Triple]) -> String
 
 pub fn expand(String, Map[String, String]) -> String raise CsvwError
 
+pub fn explain(Array[Table]) -> @json.Json
+
+pub fn infer(String, url? : String) -> @json.Json raise CsvwError
+
+pub fn json_node(Triple) -> @json.Json raise CsvwError
+
+pub fn jsonld(Array[Triple]) -> @json.Json raise CsvwError
+
 pub fn literal(String, datatype? : String, lang? : String?) -> String raise CsvwError
+
+pub fn memory_index() -> (String, String, Int32) -> Int32
 
 pub fn metadata(String) -> Array[Table] raise CsvwError
 
@@ -24,7 +38,11 @@ pub fn ntriples(Array[Triple]) -> String
 
 pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwError
 
+pub fn process_tables(Array[Table], (String) -> Iter[String], (Evidence) -> Unit, index? : (String, String, Int32) -> Int32, limit? : Int32, parse_type? : (Column, String) -> String raise CsvwError, rule? : (Column, String) -> Unit raise CsvwError) -> Report
+
 pub fn scan_csv(Iter[String], (Int32, Int32, Array[String]) -> Bool, delimiter? : Char) -> Unit raise CsvwError
+
+pub fn trace(Evidence) -> @json.Json
 
 pub fn turtle(Array[Triple]) -> String
 
@@ -40,6 +58,8 @@ pub struct Column {
   name : String
   property : String?
   link : String?
+  effective : @json.Json
+  origins : Map[String, String]
   rules : @json.Json
   datatype : String
   required : Bool
@@ -50,17 +70,47 @@ pub struct Column {
   suppress : Bool
 }
 
+pub struct Evidence {
+  triple : Triple
+  file : String
+  record : Int32
+  line : Int32
+  column : String
+  raw : String?
+  rule : @json.Json
+}
+
 pub struct ForeignKey {
   column : Array[String]
   resource : String
   target : Array[String]
 }
 
+#derive(@json.ToJson)
+pub struct Issue {
+  file : String
+  record : Int32
+  line : Int32
+  column : String
+  rule : String
+  message : String
+}
+pub fn Issue::to_json(Self) -> @json.Json
+
+#derive(@json.ToJson)
+pub struct Report {
+  errors : Array[Issue]
+  triples : Int32
+  stopped : Bool
+}
+pub fn Report::to_json(Self) -> @json.Json
+
 pub struct Table {
   foreign : Array[ForeignKey]
   url : String
   about : String
   columns : Array[Column]
+  header : Bool
   delimiter : Char
   primary : Array[String]
 }
