@@ -3,6 +3,9 @@ pub struct Column {
   name : String
   property : String?
   link : String?
+  effective : Json
+  origins : Map[String, String]
+  rules : Json
   datatype : String
   required : Bool
   nulls : Array[String]
@@ -38,6 +41,9 @@ fn key_columns(j : Json, key : String) -> Array[String] raise CsvwError {
     if name == "" || seen.contains(name) {
       raise Invalid("\{key} 列名为空或重复")
     }
+    if name == "_row" {
+      raise Invalid("_row 为保留变量")
+    }
     seen[name] = true
   }
   names
@@ -70,6 +76,7 @@ pub struct Table {
   url : String
   about : String
   columns : Array[Column]
+  header : Bool
   delimiter : Char
   primary : Array[String]
 }
@@ -94,7 +101,7 @@ fn flag(j : Json, key : String) -> Bool raise CsvwError {
 }
 
 ///|
-fn table(j : Json) -> Table raise CsvwError {
+fn table(j : Json, group : Json) -> Table raise CsvwError {
   guard get(j, "tableSchema") is Some(s) else {
     raise Invalid("缺少 tableSchema")
   }
@@ -103,14 +110,52 @@ fn table(j : Json) -> Table raise CsvwError {
   }
   let columns = []
   let seen = Map([])
-  for c in cols {
+  let url = attr(j, "url").unwrap_or("")
+  let base = "urn:csvw:" + encode_component(url) + ":"
+  for raw in cols {
+    guard raw is Object(obj) else { raise Invalid("列应为对象") }
+    let effective = obj.copy()
+    let origins = Map([])
+    for key, _ in obj {
+      origins[key] = "column"
+    }
+    for (label, level) in [("schema", s), ("table", j), ("group", group)] {
+      for
+        key in [
+          "datatype", "lang", "null", "required", "separator", "propertyUrl", "valueUrl",
+          "aboutUrl",
+        ] {
+        if !effective.contains(key) && get(level, key) is Some(v) {
+          effective[key] = v
+          origins[key] = label
+        }
+      }
+    }
+    let c = Json::object(effective)
+
     guard attr(c, "name") is Some(name) && name != "" else {
       raise Invalid("列名为空")
     }
     if seen.contains(name) {
       raise Invalid("重复列 \{name}")
     }
+    if name == "_row" {
+      raise Invalid("_row 为保留变量")
+    }
     seen[name] = true
+    for
+      (k, v) in [
+        ("propertyUrl", Json::string(base + encode_component(name))),
+        ("aboutUrl", Json::string(base + "row:{_row}")),
+        ("datatype", Json::string("string")),
+        ("required", Json::boolean(false)),
+        ("null", Json::string("")),
+      ] {
+      if !effective.contains(k) {
+        effective[k] = v
+        origins[k] = "default"
+      }
+    }
     let nulls = match get(c, "null") {
       None => [""]
       Some(String(v)) => [v]
@@ -123,11 +168,22 @@ fn table(j : Json) -> Table raise CsvwError {
         })
       _ => raise Invalid("非法 null 标记")
     }
+    let rules = match get(c, "datatype") {
+      Some(Object(_) as o) => o
+      _ => Json::empty_object()
+    }
     columns.push(Column::{
       name,
       property: attr(c, "propertyUrl"),
       link: attr(c, "valueUrl"),
-      datatype: attr(c, "datatype").unwrap_or("string"),
+      rules,
+      effective: c,
+      origins,
+      datatype: if get(c, "datatype") is Some(Object(_)) {
+        attr(rules, "base").unwrap_or("string")
+      } else {
+        attr(c, "datatype").unwrap_or("string")
+      },
       required: flag(c, "required"),
       nulls,
       lang: attr(c, "lang"),
@@ -136,7 +192,9 @@ fn table(j : Json) -> Table raise CsvwError {
       suppress: flag(c, "suppressOutput"),
     })
   }
-  let dialect = get(j, "dialect").unwrap_or(Json::empty_object())
+  let dialect = get(j, "dialect").unwrap_or(
+    get(group, "dialect").unwrap_or(Json::empty_object()),
+  )
   let d = attr(dialect, "delimiter").unwrap_or(",")
   guard d.to_array() is [delimiter] && !"\r\n\"".contains_char(delimiter) else {
     raise Invalid("非法分隔符")
@@ -151,14 +209,17 @@ fn table(j : Json) -> Table raise CsvwError {
       raise Invalid("未知主键 \{k}")
     }
   }
-  guard attr(s, "aboutUrl") is Some(about) else {
-    raise Invalid("请在 tableSchema 指定 aboutUrl")
-  }
+  let about = attr(s, "aboutUrl").unwrap_or(
+    attr(j, "aboutUrl").unwrap_or(
+      attr(group, "aboutUrl").unwrap_or(base + "row:{_row}"),
+    ),
+  )
   let result = Table::{
     foreign: foreign_keys(s),
     url: attr(j, "url").unwrap_or(""),
     about,
     columns,
+    header: get(dialect, "header") != Some(Json::boolean(false)),
     delimiter,
     primary,
   }
@@ -168,14 +229,53 @@ fn table(j : Json) -> Table raise CsvwError {
 
 ///|
 pub fn metadata(source : String) -> Array[Table] raise CsvwError {
-  let j = @json.parse(source, reject_duplicate_keys=true) catch {
+  let j = @json.parse(
+    source,
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
     e => raise Invalid("JSON: \{e}")
   }
-  match get(j, "tables") {
-    None => [table(j)]
-    Some(Array(a)) if a.length() > 0 => a.map(table)
+  let tables = match get(j, "tables") {
+    None => [table(j, Json::empty_object())]
+    Some(Array(a)) if a.length() > 0 => a.map(item => table(item, j))
     _ => raise Invalid("tables 应为非空数组")
   }
+  let by_name = Map([])
+  for t in tables {
+    if by_name.contains(t.url) {
+      raise Invalid("重复表名 \{t.url}")
+    }
+    by_name[t.url] = t.primary
+  }
+  for t in tables {
+    for fk in t.foreign {
+      if by_name.get(fk.resource) != Some(fk.target) ||
+        !fk.column.iter().all(k => t.columns.iter().any(c => c.name == k)) {
+        raise Invalid("\{t.url} 外键列或引用主键无效")
+      }
+    }
+  }
+  tables
+}
+
+///|
+pub fn explain(tables : Array[Table]) -> Json {
+  Json::array(
+    tables.map(t => {
+      Json::object({
+        "url": Json::string(t.url),
+        "columns": Json::array(
+          t.columns.map(c => {
+            Json::object({
+              "rules": c.effective,
+              "origins": Json::object(c.origins.map((_, v) => Json::string(v))),
+            })
+          }),
+        ),
+      })
+    }),
+  )
 }
 
 ///|

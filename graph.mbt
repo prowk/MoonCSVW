@@ -7,7 +7,7 @@ pub struct Triple {
 
 ///|
 fn check_schema(t : Table) -> Unit raise CsvwError {
-  let variables = Map([])
+  let variables = Map([("_row", "1")])
   let mut virtual_started = false
   for c in t.columns {
     let key = t.primary.contains(c.name) ||
@@ -36,6 +36,9 @@ fn check_schema(t : Table) -> Unit raise CsvwError {
   }
   ignore(expand(t.about, variables))
   for c in t.columns {
+    if attr(c.effective, "aboutUrl") is Some(a) {
+      ignore(expand(a, variables))
+    }
     if c.property is Some(p) {
       ignore(expand(p, variables))
     }
@@ -48,7 +51,9 @@ fn check_schema(t : Table) -> Unit raise CsvwError {
     if !c.suppress && c.property is None {
       raise Invalid("列 \{c.name} 缺少 propertyUrl")
     }
-    if !["integer", "decimal", "boolean", "string"].contains(c.datatype) {
+    if !["date", "time", "dateTime", "integer", "decimal", "boolean", "string"].contains(
+        c.datatype,
+      ) {
       raise Invalid("列 \{c.name} 的类型不受支持")
     }
   }
@@ -66,11 +71,17 @@ fn map_rows(
   emit : (Triple) -> Unit,
 ) -> Unit raise CsvwError {
   for i, row in rows {
-    let subject = expand(t.about, row) catch {
+    row["_row"] = (i + 1).to_string()
+    let default_subject = expand(t.about, row) catch {
       Invalid(e) => raise Invalid("记录 \{i+2} 主体: \{e}")
     }
     for c in t.columns {
       try {
+        let subject = if c.origins.get("aboutUrl") == Some("column") {
+          expand(attr(c.effective, "aboutUrl").unwrap(), row)
+        } else {
+          default_subject
+        }
         if c.virtual_col {
           if !c.suppress && c.property is Some(prop) && c.link is Some(url) {
             emit(Triple::{
@@ -93,6 +104,7 @@ fn map_rows(
             raise Invalid("缺少必填值")
           }
           for item in values {
+            constraints(c, item)
             let term = literal(item, datatype=c.datatype, lang=c.lang)
             if !c.suppress && c.property is Some(prop) {
               let predicate = expand(prop, row)

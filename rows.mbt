@@ -16,12 +16,12 @@ fn indexed_rows(
   guard data.length() > 0 else { raise Invalid("缺少表头") }
   let physical = schema.columns.filter(c => !c.virtual_col)
   let names = physical.map(c => c.name)
-  if data[0] != names {
+  if schema.header && data[0] != names {
     raise Invalid("表头应为 \{names.join(",")}")
   }
   let keys = Map([])
   let rows = []
-  for i = 1; i < data.length(); i = i + 1 {
+  for i = (if schema.header { 1 } else { 0 }); i < data.length(); i = i + 1 {
     let fields = data[i]
     if fields.length() != names.length() {
       raise Invalid("记录 \{i+1} 列数不符")

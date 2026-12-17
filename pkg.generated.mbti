@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "prowk/mooncsvw"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
 pub fn bind_rows(Table, String) -> Array[Map[String, String]] raise CsvwError
 
@@ -20,6 +24,8 @@ pub fn ntriples(Array[Triple]) -> String
 
 pub fn parse_csv(String, delimiter? : Char) -> Array[Array[String]] raise CsvwError
 
+pub fn scan_csv(Iter[String], (Int32, Int32, Array[String]) -> Bool, delimiter? : Char) -> Unit raise CsvwError
+
 pub fn turtle(Array[Triple]) -> String
 
 pub fn validate(Array[Table], Map[String, String]) -> Int32 raise CsvwError
@@ -34,6 +40,7 @@ pub struct Column {
   name : String
   property : String?
   link : String?
+  rules : @json.Json
   datatype : String
   required : Bool
   nulls : Array[String]

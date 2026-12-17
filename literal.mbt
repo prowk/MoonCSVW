@@ -53,6 +53,14 @@ pub fn literal(
     "string" => return quoted
     "integer" => numeric(value, false)
     "decimal" => numeric(value, true)
+    "date" => date_ok(value)
+    "time" => time_ok(value)
+    "dateTime" =>
+      if value.split_once("T") is Some((d, t)) {
+        date_ok(d.to_owned()) && time_ok(t.to_owned())
+      } else {
+        false
+      }
     "boolean" => ["true", "false", "0", "1"].contains(value)
     _ => raise Invalid("不支持的数据类型 \{datatype}")
   }
