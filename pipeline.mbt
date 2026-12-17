@@ -180,7 +180,9 @@ pub fn builtin_parser(c : Column, item : String) -> String raise CsvwError {
 
 ///|
 fn no_rule(_c : Column, _v : String) -> Unit raise CsvwError {
-  if _c.name == "" {raise Invalid("空列名")}
+  if _c.name == "" {
+    raise Invalid("空列名")
+  }
 }
 
 ///|

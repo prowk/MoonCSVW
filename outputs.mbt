@@ -45,7 +45,10 @@ pub fn trace(e : Evidence) -> Json {
     "record": ToJson::to_json(e.record),
     "line": ToJson::to_json(e.line),
     "column": Json::string(e.column),
-    "raw": ToJson::to_json(e.raw),
+    "raw": match e.raw {
+      Some(v) => Json::string(v)
+      None => Json::null()
+    },
     "rule": e.rule,
     "triple": Json::string(ntriples([e.triple])),
   })
