@@ -1,6 +1,6 @@
 # MoonCSVW
 
-[![CI](https://github.com/prowk/MoonCSVW/actions/workflows/ci.yml/badge.svg)](https://github.com/prowk/MoonCSVW/actions/workflows/ci.yml) · [Mooncakes](https://mooncakes.io/docs/prowk/mooncsvw)
+[![CI](https://github.com/prowk/MoonCSVW/actions/workflows/ci.yml/badge.svg)](https://github.com/prowk/MoonCSVW/actions/workflows/ci.yml) [![Mooncakes](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmooncakes.io%2Fapi%2Fv0%2Fmodules%2Fprowk%2Fmooncsvw&query=%24.version&label=Mooncakes&prefix=v&color=5865F2)](https://mooncakes.io/docs/prowk/mooncsvw)
 
 用 MoonBit 将 CSV 表格转换成 RDF，校验复合键、跨表引用和字段约束。映射规则保存在 CSVW 元数据中，可在命令行、MoonBit 程序和浏览器复用。支持 N-Triples、Turtle、JSON-LD、Graphviz DOT、逐条来源记录和快照差集。
 
