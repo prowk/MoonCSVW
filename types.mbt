@@ -84,7 +84,12 @@ fn decimal_cmp(x : String, y : String) -> Int32 {
   if b.length() != e.length() {
     return a * (b.length() - e.length())
   }
-  a * (if b == e { c.compare(f) } else { b.compare(e) })
+  if b != e {
+    return a * b.compare(e)
+  }
+  // 等宽后按位比较，避免较长的小数部分被判为较大。
+  let width = if c.length() > f.length() { c.length() } else { f.length() }
+  a * c.pad_end(width, '0').compare(f.pad_end(width, '0'))
 }
 
 ///|
