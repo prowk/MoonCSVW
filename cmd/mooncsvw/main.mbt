@@ -186,7 +186,7 @@ fn run() -> Unit raise @csvw.CsvwError {
     tables,
     url => {
       ignore(io(0, url, "", 0))
-      Iter::new(fn() {
+      Iter(fn() {
         let s = io(1, "", "", 0)
         if s == "" {
           None

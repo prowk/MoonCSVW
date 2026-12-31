@@ -1,5 +1,6 @@
 ///|
 /// 浏览器只处理用户选择的本地文件。
+#export_name("preview")
 pub fn preview(csv : String, spec : String) -> String {
   try {
     let plan = if spec == "" {
