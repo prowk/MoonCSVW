@@ -57,18 +57,33 @@ moon run cmd/mooncsvw -- examples/team/metadata.json ttl
 
 ## 使用自己的数据
 
-在 UTF-8 终端中运行以下命令。将生成的 JSON 放在 CSV 同一目录。使用旧版 Windows PowerShell 时请将输出显式保存为 UTF-8。
+从仓库根目录运行。假设 `data.csv` 在仓库外的 `$HOME/datasets` 目录，请将变量 `D` 设为实际数据目录的绝对路径。PowerShell 用户将第一行改为 `$D = "D:/datasets"`，旧版 Windows PowerShell 请显式使用 UTF-8 保存输出。
+
+**首次导入**，将 `metadata.json` 生成在 CSV 同一目录，便于工具按文件名找到数据。
 
 ```sh
-moon run cmd/mooncsvw -- data.csv infer > metadata.json
-moon run cmd/mooncsvw -- metadata.json explain
-moon run cmd/mooncsvw -- metadata.json report 50
-moon run cmd/mooncsvw -- metadata.json nt > current.nt
-moon run cmd/mooncsvw -- metadata.json trace > sources.jsonl
-moon run cmd/mooncsvw -- previous.nt diff current.nt
+D="$HOME/datasets"
+moon run cmd/mooncsvw -- "$D/data.csv" infer > "$D/metadata.json"
+moon run cmd/mooncsvw -- "$D/metadata.json" explain
 ```
 
-推断后请检查表头、空值和 `csvw:review` 提示。长期更新的数据集应配置基于业务键的 `aboutUrl`，否则默认行号在排序后会改变。需要图形预览时安装 Graphviz 并运行：
+检查表头、空值和 `csvw:review` 提示。若数据会重新排序，建议先用稳定的业务键配置 `aboutUrl`，避免行号变化被误判为数据变化。校验通过后，将第一次导出保存为基线 `previous.nt`。
+
+```sh
+moon run cmd/mooncsvw -- "$D/metadata.json" report 50
+moon run cmd/mooncsvw -- "$D/metadata.json" nt > "$D/previous.nt"
+```
+
+**更新 `data.csv` 后**，复用原有元数据，校验通过后导出 `current.nt`，再与基线比较。`diff` 返回新增的 `add` 和删除的 `delete` 两组语句。
+
+```sh
+moon run cmd/mooncsvw -- "$D/metadata.json" report 50
+moon run cmd/mooncsvw -- "$D/metadata.json" nt > "$D/current.nt"
+moon run cmd/mooncsvw -- "$D/previous.nt" diff "$D/current.nt"
+moon run cmd/mooncsvw -- "$D/metadata.json" trace > "$D/sources.jsonl"
+```
+
+需要图形预览时安装 Graphviz 并运行：
 
 ```sh
 moon run cmd/mooncsvw -- examples/catalog/metadata.json dot | dot -Tsvg -o graph.svg
