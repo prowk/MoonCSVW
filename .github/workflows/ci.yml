@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.14.0'
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - name: Toolchain
+        run: moon version --all
+      - name: Check
+        run: moon check --deny-warn
+      - name: Build
+        run: moon build --release --deny-warn
+      - name: JavaScript tests
+        run: moon test --target js --deny-warn
+      - name: Wasm GC tests
+        run: moon test --target wasm-gc --deny-warn
+      - name: CLI and browser
+        run: node tools/smoke.mjs
+      - name: Library example
+        run: moon run examples/extension
