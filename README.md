@@ -14,12 +14,12 @@
 moon add prowk/mooncsvw@0.1.0
 ```
 
-在调用方的 `moon.pkg` 中加入导入项，已有 import 块时合并到原块中。
+如果先在空白库中运行下面的测试，在 `moon.pkg` 中声明测试专用导入。这样使用 `--deny-warn` 时也不会因业务代码尚未使用依赖而报错。
 
 ```moonbit
 import {
   "prowk/mooncsvw" @csvw,
-}
+} for "test"
 ```
 
 将以下代码保存为同包的 `csvw_test.mbt`，运行 `moon test --target js`。该示例从两行数据推断规则，检查并转换为四条 RDF 语句。
@@ -32,6 +32,8 @@ test "csvw" {
   assert_eq(graph.length(), 4)
 }
 ```
+
+在业务代码中使用时，移除 `for "test"`，或将 `"prowk/mooncsvw" @csvw,` 合并到已有的普通 import 块。
 
 ## 从源码运行命令行
 
