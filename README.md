@@ -1,12 +1,41 @@
 # MoonCSVW
 
+[![CI](https://github.com/prowk/MoonCSVW/actions/workflows/ci.yml/badge.svg)](https://github.com/prowk/MoonCSVW/actions/workflows/ci.yml) · [Mooncakes](https://mooncakes.io/docs/prowk/mooncsvw)
+
 用 MoonBit 将 CSV 表格转换成 RDF，校验复合键、跨表引用和字段约束。映射规则保存在 CSVW 元数据中，可在命令行、MoonBit 程序和浏览器复用。支持 N-Triples、Turtle、JSON-LD、Graphviz DOT、逐条来源记录和快照差集。
 
 [接口与规则](docs/guide.md) · [规范覆盖和性能数据](docs/validation.md) · [扩展示例](examples/extension/main.mbt)
 
-## 从表格开始
+## 安装与最小示例
 
-需要 MoonBit 工具链和 Node.js 22.14 或更新版本。可直接构建，无需安装第三方运行时依赖。
+使用 [MoonBit 工具链](https://www.moonbitlang.com/download/)（`moonc` 1.0.0-rc3 或更高）。在已有 MoonBit 模块根目录安装库：
+
+```sh
+moon add prowk/mooncsvw@0.1.0
+```
+
+在调用方的 `moon.pkg` 中加入导入项，已有 import 块时合并到原块中。
+
+```moonbit
+import {
+  "prowk/mooncsvw" @csvw,
+}
+```
+
+将以下代码保存为同包的 `csvw_test.mbt`，运行 `moon test --target js`。该示例从两行数据推断规则，检查并转换为四条 RDF 语句。
+
+```moonbit
+test "csvw" {
+  let csv = "id,name\n1,Alice\n2,Bob"
+  let plan = @csvw.metadata(@csvw.infer(csv).stringify())
+  let graph = @csvw.convert_table(plan[0], csv)
+  assert_eq(graph.length(), 4)
+}
+```
+
+## 从源码运行命令行
+
+CLI 还需要 Node.js 22.14 或更高版本。
 
 ```sh
 git clone https://github.com/prowk/MoonCSVW.git

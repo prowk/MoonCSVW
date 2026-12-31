@@ -6,14 +6,14 @@
 
 ```sh
 moon check
-moon test
-moon test --target wasm-gc
+moon test --target js --deny-warn
+moon test --target wasm-gc --deny-warn
 moon build --release
 node tools/smoke.mjs
 node bench/run.mjs 50000
 ```
 
-核心测试在 JS 和 Wasm-GC 后端执行相同断言。文件系统、SQLite 和命令行由 Node.js 提供，浏览器示例使用 JS 模块。集成脚本验证两种索引导出一致性、跨 64 KiB 的 UTF-8 字符、错误码、来源记录、浏览器接口与快照差集。
+GitHub Actions 在 Linux、Windows 和 macOS 上执行严格检查、发布构建、双后端测试、集成脚本与扩展示例。核心测试在 JS 和 Wasm-GC 后端执行相同断言，覆盖分块解析、元数据推断与继承、复合键和循环引用、日期与小数边界、错误定位、图序列化、溯源与快照差集。文件系统、SQLite 和命令行由 Node.js 提供，浏览器示例使用 JS 模块。集成脚本验证两种索引导出一致性、跨 64 KiB 的 UTF-8 字符、错误码、来源记录、浏览器接口与快照差集。
 
 ## 规范范围
 
